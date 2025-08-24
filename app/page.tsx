@@ -1,103 +1,165 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+interface EventData {
+  eventLink: string | null;
+  eventDescription: string | null;
+  eventSummary: string | null;
+  venueName: string | null;
+  venueAddress: string | null;
+  venueType: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  cost: number;
+  otherHosts: string[];
+  participantCount: number | null;
+  swagOrCash: string[];
+}
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [eventInput, setEventInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [swagOrCash, setSwagOrCash] = useState<string[]>([]);
+  const router = useRouter();
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!eventInput.trim()) {
+      setError('Please enter an event link or description');
+      return;
+    }
+
+    if (swagOrCash.length === 0) {
+      setError('Please select what you are offering (Swag, Cash, or both)');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/event-analyzer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ eventInput: eventInput.trim(), swagOrCash }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to analyze event');
+      }
+
+      if (result.success && result.data) {
+        // Store the event data in sessionStorage and navigate to results page
+        sessionStorage.setItem('eventData', JSON.stringify(result.data));
+        router.push('/event-info');
+      } else {
+        throw new Error('Invalid response format');
+      }
+    } catch (err) {
+      console.error('Error analyzing event:', err);
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-8">
+      <div className="w-full max-w-md space-y-8">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            Event Scraper
+          </h1>
+          <p className="mt-2 text-sm text-foreground/60">
+            Extract event information from event links or descriptions
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-3">
+            <textarea
+              value={eventInput}
+              onChange={(e) => setEventInput(e.target.value)}
+              placeholder="Enter event link or description..."
+              rows={6}
+              className="w-full px-4 py-4 border border-foreground/20 rounded-lg bg-background text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20 focus:border-transparent text-base resize-vertical"
+              disabled={isLoading}
+            />
+            
+            {/* Swag or Cash Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">
+                What are you offering? <span className="text-red-500">*</span> (Select all that apply)
+              </label>
+              <div className="flex gap-4">
+                <label className="flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    value="Swag"
+                    checked={swagOrCash.includes('Swag')}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSwagOrCash(prev => [...prev, 'Swag']);
+                      } else {
+                        setSwagOrCash(prev => prev.filter(item => item !== 'Swag'));
+                      }
+                    }}
+                    className="w-4 h-4 text-foreground bg-background border-foreground/20 rounded focus:ring-foreground/20 focus:ring-2"
+                    disabled={isLoading}
+                  />
+                  <span className="ml-2 text-sm text-foreground">Swag</span>
+                </label>
+                <label className="flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    value="Cash"
+                    checked={swagOrCash.includes('Cash')}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSwagOrCash(prev => [...prev, 'Cash']);
+                      } else {
+                        setSwagOrCash(prev => prev.filter(item => item !== 'Cash'));
+                      }
+                    }}
+                    className="w-4 h-4 text-foreground bg-background border-foreground/20 rounded focus:ring-foreground/20 focus:ring-2"
+                    disabled={isLoading}
+                  />
+                  <span className="ml-2 text-sm text-foreground">Cash</span>
+                </label>
+              </div>
+            </div>
+
+            {error && (
+              <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+                {error}
+              </div>
+            )}
+            
+            <button 
+              type="submit"
+              disabled={isLoading || !eventInput.trim() || swagOrCash.length === 0}
+              className="w-full px-6 py-3 bg-foreground text-background rounded-lg hover:bg-foreground/90 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            >
+              {isLoading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-background border-t-transparent mr-2"></div>
+                  Analyzing Event...
+                </>
+              ) : (
+                'Scrape Event'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
