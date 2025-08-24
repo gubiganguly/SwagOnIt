@@ -2,25 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-
-interface EventData {
-  eventLink: string | null;
-  eventDescription: string | null;
-  eventSummary: string | null;
-  venueName: string | null;
-  venueAddress: string | null;
-  venueType: string | null;
-  startTime: string | null;
-  endTime: string | null;
-  cost: number;
-  otherHosts: string[];
-  participantCount: number | null;
-  swagOrCash: string[];
-}
+import { EventInput, createEvent } from '@/lib/supabase/events';
 
 export default function EventInfo() {
-  const [eventData, setEventData] = useState<EventData | null>(null);
+  const [eventData, setEventData] = useState<EventInput | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -29,7 +16,7 @@ export default function EventInfo() {
     
     if (storedData) {
       try {
-        const parsedData = JSON.parse(storedData) as EventData;
+        const parsedData = JSON.parse(storedData) as EventInput;
         console.log('=== EVENT INFO LOADED ===');
         console.log('Raw JSON:', storedData);
         console.log('========================');
@@ -73,6 +60,63 @@ export default function EventInfo() {
   const handleBack = () => {
     sessionStorage.removeItem('eventData');
     router.push('/');
+  };
+
+  const checkMissingFields = (data: EventInput): boolean => {
+    // Check if any required fields are null or empty
+    const fieldsToCheck = [
+      data.eventLink,
+      data.eventDescription,
+      data.eventSummary,
+      data.venueName,
+      data.venueAddress,
+      data.venueType,
+      data.startTime,
+      data.endTime,
+      data.participantCount
+    ];
+    
+    return fieldsToCheck.some(field => field === null || field === undefined || field === '');
+  };
+
+  const saveEventToDatabase = async (eventData: EventInput): Promise<boolean> => {
+    setIsSaving(true);
+    try {
+      const result = await createEvent(eventData);
+      if (result.error) {
+        console.error('Error saving event:', result.error);
+        // You might want to show a toast or alert here
+        return false;
+      }
+      console.log('Event saved successfully:', result.data);
+      return true;
+    } catch (error) {
+      console.error('Unexpected error saving event:', error);
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleMatchBrands = async () => {
+    if (!eventData) return;
+    
+    const hasMissingFields = checkMissingFields(eventData);
+    
+    if (hasMissingFields) {
+      // Redirect to additional-event-info page to fill missing fields
+      router.push('/additional-event-info');
+    } else {
+      // All fields are present, save to database then redirect to matched-brands page
+      const saved = await saveEventToDatabase(eventData);
+      if (saved) {
+        router.push('/matched-brands');
+      } else {
+        // Handle save error - you might want to show an error message
+        console.error('Failed to save event, but continuing to matched-brands');
+        router.push('/matched-brands');
+      }
+    }
   };
 
   const InfoCard = ({ label, value, className = '' }: { label: string; value: React.ReactNode; className?: string }) => (
@@ -119,12 +163,24 @@ export default function EventInfo() {
               Extracted event details from your input
             </p>
           </div>
-          <button 
-            onClick={handleBack}
-            className="px-6 py-3 bg-foreground text-background rounded-lg hover:bg-foreground/90 transition-colors"
-          >
-            Analyze Another Event
-          </button>
+          <div className="flex gap-3">
+            <button 
+              onClick={handleMatchBrands}
+              disabled={isSaving}
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              {isSaving && (
+                <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+              )}
+              {isSaving ? 'Saving...' : 'Match Brands'}
+            </button>
+            <button 
+              onClick={handleBack}
+              className="px-6 py-3 bg-foreground text-background rounded-lg hover:bg-foreground/90 transition-colors"
+            >
+              Analyze Another Event
+            </button>
+          </div>
         </div>
 
         {/* Event Details Grid */}

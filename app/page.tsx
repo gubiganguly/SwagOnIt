@@ -3,21 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-interface EventData {
-  eventLink: string | null;
-  eventDescription: string | null;
-  eventSummary: string | null;
-  venueName: string | null;
-  venueAddress: string | null;
-  venueType: string | null;
-  startTime: string | null;
-  endTime: string | null;
-  cost: number;
-  otherHosts: string[];
-  participantCount: number | null;
-  swagOrCash: string[];
-}
-
 export default function Home() {
   const [eventInput, setEventInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);

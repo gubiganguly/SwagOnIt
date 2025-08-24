@@ -2,27 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
+import { EventInput } from '@/lib/supabase/events';
 
 // Initialize OpenAI client
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
-
-// Interface for extracted event data
-interface EventData {
-  eventLink: string | null;
-  eventDescription: string | null;
-  eventSummary: string | null;
-  venueName: string | null;
-  venueAddress: string | null;
-  venueType: string | null;
-  startTime: string | null;
-  endTime: string | null;
-  cost: number;
-  otherHosts: string[];
-  participantCount: number | null;
-  swagOrCash: string[];
-}
 
 /**
  * Extracts URLs from text input
@@ -132,7 +117,7 @@ function standardizeDate(dateString: string | null): string | null {
  * @param sourceUrl - Original URL if scraped from web
  * @returns Extracted event data
  */
-async function extractEventData(content: string, sourceUrl?: string, swagOrCash: string[] = []): Promise<EventData> {
+async function extractEventData(content: string, sourceUrl?: string, swagOrCash: string[] = []): Promise<EventInput> {
   const systemPrompt = `You are an expert event information extractor. Analyze the provided text and extract event information in the exact JSON format specified. Be precise and only extract information that is clearly present.
 
 Return a JSON object with these exact fields:
@@ -178,7 +163,7 @@ Important guidelines:
       throw new Error('No response from OpenAI');
     }
 
-    const parsedData = JSON.parse(result) as EventData;
+    const parsedData = JSON.parse(result) as EventInput;
     
     // Ensure required structure and defaults with date standardization
     return {
@@ -206,7 +191,7 @@ Important guidelines:
  * @param input - User input text
  * @returns Extracted event data
  */
-async function processEventInput(input: string, swagOrCash: string[] = []): Promise<EventData> {
+async function processEventInput(input: string, swagOrCash: string[] = []): Promise<EventInput> {
   // Step 1: Check if there are any URLs in the input
   const urls = extractUrls(input);
   
